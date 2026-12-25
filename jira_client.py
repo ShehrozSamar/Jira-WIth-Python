@@ -15,9 +15,18 @@ import sys
 import requests
 from requests.auth import HTTPBasicAuth
 
+REQUIRED_ENV_VARS = ("JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN")
+
 
 class JiraClient:
     def __init__(self):
+        missing = [name for name in REQUIRED_ENV_VARS if not os.environ.get(name)]
+        if missing:
+            raise RuntimeError(
+                "Missing required environment variable(s): "
+                + ", ".join(missing)
+                + ". See .env.example for the expected variables."
+            )
         self.base_url = os.environ["JIRA_BASE_URL"].rstrip("/")
         self.auth = HTTPBasicAuth(os.environ["JIRA_EMAIL"], os.environ["JIRA_API_TOKEN"])
         self.headers = {"Accept": "application/json", "Content-Type": "application/json"}
@@ -41,7 +50,12 @@ class JiraClient:
                 "description": {
                     "type": "doc",
                     "version": 1,
-                    "content": [{"type": "paragraph", "content": [{"type": "text", "text": description or summary}]} ],
+                    "content": [
+                        {
+                            "type": "paragraph",
+                            "content": [{"type": "text", "text": description}],
+                        }
+                    ],
                 },
             }
         }
@@ -53,22 +67,22 @@ class JiraClient:
 def main():
     if len(sys.argv) < 3:
         print(__doc__)
-        return 1
-    client = JiraClient()
-    command, project = sys.argv[1], sys.argv[2]
+        return
+    try:
+        client = JiraClient()
+    except RuntimeError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
+    command, project_key = sys.argv[1], sys.argv[2]
     if command == "list":
-        for issue in client.list_issues(project):
-            fields = issue["fields"]
-            print(f"{issue['key']}: {fields['summary']} [{fields['status']['name']}]")
-    elif command == "create":
-        summary = sys.argv[3] if len(sys.argv) > 3 else "New task from Python"
+        for issue in client.list_issues(project_key):
+            print(issue["key"], issue["fields"]["summary"])
+    elif command == "create" and len(sys.argv) >= 4:
         description = sys.argv[4] if len(sys.argv) > 4 else ""
-        print("Created", client.create_issue(project, summary, description))
+        print("Created", client.create_issue(project_key, sys.argv[3], description))
     else:
-        print(f"Unknown command: {command}")
-        return 1
-    return 0
+        print(__doc__)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
