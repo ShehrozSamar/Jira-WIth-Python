@@ -1,28 +1,36 @@
 # Jira-WIth-Python
 
-Practice project for automating Jira with Python (Jira REST API / `jira` library).
+Automate Jira Cloud from Python using the Jira REST API v3 - list issues in a project and create new Task issues from the command line.
 
-## Planned examples
+## Files
 
-- Create and update Jira issues from Python
-- Search issues with JQL
-- Add comments and transitions
+- `jira_client.py` - JiraClient class (list/create issues) + CLI
+- `requirements.txt` - Python dependencies (`requests`)
+- `.env.example` - environment variables template
 
 ## Setup
 
 ```bash
-pip install jira
+pip install -r requirements.txt
+export JIRA_BASE_URL="https://your-domain.atlassian.net"
+export JIRA_EMAIL="you@example.com"
+export JIRA_API_TOKEN="your-api-token"   # create at id.atlassian.com
 ```
 
-Configure your Jira site URL, email, and API token via environment variables — never commit tokens or passwords to this repository:
+Never commit your API token - `.env` is gitignored.
+
+## Usage
 
 ```bash
-export JIRA_URL="https://your-domain.atlassian.net"
-export JIRA_EMAIL="you@example.com"
-export JIRA_API_TOKEN="your-api-token"
+# List recent issues in a project
+python jira_client.py list SCRUM
+
+# Create a new Task issue
+python jira_client.py create SCRUM "Fix login bug" "Steps to reproduce..."
 ```
 
 ## Tech
 
 - Python 3
-- Jira REST API
+- Jira Cloud REST API v3
+- requests
